@@ -1,0 +1,13 @@
+# Versiones probadas en el prototipo (las del documento, o la estable más cercana disponible)
+fastapi==0.165.2
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+SQLAlchemy==2.1.10
+psycopg[binary]==3.3.9
+PyYAML==6.0.4
+tree-sitter==0.27.0
+tree-sitter-java==0.23.5
+# pruebas
+pytest==9.2.0
+pytest-cov
+httpx==0.29.0

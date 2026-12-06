@@ -1,0 +1,28 @@
+{
+  "_nota": "Referencia de EJEMPLO elaborada a mano leyendo el repositorio sqshq/piggymetrics (commit 6bb2cf9). No es la arquitectura de referencia de microSecEnD; sirve solo para demostrar el cálculo de P, R y F1 (RF-27). La medición formal se hace en la fase de validación de Taller II.",
+  "componentes": [
+    "config", "registry", "gateway", "auth-service", "account-service", "statistics-service",
+    "notification-service", "monitoring", "turbine-stream-service", "rabbitmq",
+    "auth-mongodb", "account-mongodb", "statistics-mongodb", "notification-mongodb"
+  ],
+  "conexiones": [
+    ["gateway", "auth-service"], ["gateway", "account-service"], ["gateway", "statistics-service"], ["gateway", "notification-service"],
+    ["account-service", "auth-service"], ["account-service", "statistics-service"], ["account-service", "account-mongodb"],
+    ["statistics-service", "statistics-mongodb"], ["statistics-service", "api.exchangeratesapi.io"], ["statistics-service", "auth-service"],
+    ["notification-service", "account-service"], ["notification-service", "notification-mongodb"], ["notification-service", "auth-service"],
+    ["notification-service", "smtp.gmail.com"],
+    ["auth-service", "auth-mongodb"],
+    ["gateway", "config"], ["auth-service", "config"], ["account-service", "config"], ["statistics-service", "config"],
+    ["notification-service", "config"], ["monitoring", "config"], ["turbine-stream-service", "config"], ["registry", "config"],
+    ["gateway", "registry"], ["auth-service", "registry"], ["account-service", "registry"], ["statistics-service", "registry"],
+    ["notification-service", "registry"], ["monitoring", "registry"], ["turbine-stream-service", "registry"],
+    ["account-service", "rabbitmq"], ["statistics-service", "rabbitmq"], ["notification-service", "rabbitmq"],
+    ["turbine-stream-service", "rabbitmq"], ["monitoring", "turbine-stream-service"]
+  ],
+  "puntos_entrada": [
+    "GET /accounts/{name}", "GET /accounts/current", "PUT /accounts/current", "POST /accounts",
+    "GET /uaa/users/current", "POST /uaa/users",
+    "GET /statistics/current", "GET /statistics/{accountName}", "PUT /statistics/{accountName}",
+    "GET /notifications/recipients/current", "PUT /notifications/recipients/current"
+  ]
+}

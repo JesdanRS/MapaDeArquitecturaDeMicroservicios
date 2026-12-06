@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: billing-service
+server:
+  port: 7000
+  servlet:
+    context-path: /billing

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mapa de arquitectura — Prototipo</title>
+  <link rel="stylesheet" href="estilos.css">
+  <script src="https://unpkg.com/cytoscape@3/dist/cytoscape.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Mapa de arquitectura de microservicios <span class="etiqueta">prototipo</span></h1>
+    <nav><a href="/docs" target="_blank">API (OpenAPI)</a></nav>
+  </header>
+
+  <main>
+    <!-- Columna izquierda: repositorios y análisis (HU-02, HU-04, HU-05, HU-06) -->
+    <aside id="lateral">
+      <section>
+        <h2>Registrar repositorio</h2>
+        <form id="form-repo">
+          <input name="nombre" placeholder="Nombre" required value="piggymetrics">
+          <select name="origen">
+            <option value="local">Carpeta local (en datos/)</option>
+            <option value="git">URL Git https</option>
+          </select>
+          <input name="url" placeholder="piggymetrics  o  https://github.com/…" required value="piggymetrics">
+          <button>Registrar</button>
+          <p class="error" id="error-repo"></p>
+        </form>
+      </section>
+
+      <section>
+        <h2>Repositorios</h2>
+        <ul id="lista-repos" class="lista"></ul>
+      </section>
+
+      <section id="seguimiento" hidden>
+        <h2>Análisis <span id="analisis-id"></span></h2>
+        <p><span id="analisis-estado" class="estado"></span> <span id="analisis-etapa"></span></p>
+        <ol id="analisis-eventos" class="eventos"></ol>
+      </section>
+    </aside>
+
+    <!-- Centro: vista C4 (HU-15) -->
+    <section id="centro">
+      <div class="barra">
+        <div class="pestanias">
+          <button data-vista="contexto">1 · Contexto</button>
+          <button data-vista="contenedores" class="activa">2 · Contenedores</button>
+          <button data-vista="componentes" disabled>3 · Componentes</button>
+        </div>
+        <div id="migas"></div>
+        <div class="acciones">
+          <button id="btn-dsl" disabled title="RF-22">Structurizr DSL</button>
+          <button id="btn-json" disabled title="RF-22">JSON</button>
+          <button id="btn-png" disabled title="RF-23">PNG</button>
+          <button id="btn-eval" disabled title="RF-27 (ejemplo)">Evaluar (ejemplo)</button>
+        </div>
+      </div>
+      <div class="filtros" id="filtros"></div>
+      <div id="lienzo"><p class="vacio">Registra un repositorio y lanza un análisis para ver el mapa.</p></div>
+      <div id="leyenda"></div>
+    </section>
+
+    <!-- Derecha: trazabilidad (HU-14) -->
+    <aside id="detalle">
+      <h2>Trazabilidad</h2>
+      <div id="detalle-contenido"><p class="vacio">Haz clic en un elemento o una relación para ver el archivo y las líneas que lo sustentan. Doble clic en un contenedor baja al nivel 3.</p></div>
+    </aside>
+  </main>
+
+  <dialog id="dialogo-eval">
+    <h2>Evaluación — ejemplo</h2>
+    <p class="nota">Referencia elaborada a mano para piggymetrics. Es una demostración del cálculo (RF-27), no el resultado final de la investigación.</p>
+    <table id="tabla-eval"></table>
+    <form method="dialog"><button>Cerrar</button> <a id="csv-eval" href="#" target="_blank">Descargar CSV</a></form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

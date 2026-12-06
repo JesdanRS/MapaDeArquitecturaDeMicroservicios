@@ -1,0 +1,11 @@
+.env
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+backend/.coverage
+backend/.tmp_analisis/
+backend/*.db
+# repositorios de prueba clonados (se descargan, no se versionan)
+datos/*
+!datos/referencia/
+!datos/README.md

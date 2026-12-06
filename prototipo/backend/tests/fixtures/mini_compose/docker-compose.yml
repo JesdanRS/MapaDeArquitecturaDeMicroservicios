@@ -1,0 +1,12 @@
+services:
+  orders:
+    build: ./orders
+    ports:
+      - "8080:8080"
+    depends_on:
+      - orders-db
+      - rabbit
+  orders-db:
+    image: postgres:16
+  rabbit:
+    image: rabbitmq:3-management

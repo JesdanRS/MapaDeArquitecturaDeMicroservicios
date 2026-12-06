@@ -1,0 +1,5 @@
+services:
+  billing-service:
+    build: ./billing
+  customer-service:
+    build: ./customer
