@@ -70,7 +70,10 @@ def vista_contexto(s: Session, analisis: modelos.Analisis) -> dict:
 def vista_contenedores(s: Session, analisis: modelos.Analisis) -> dict:
     """Nivel 2: contenedores dentro del límite del sistema, externos fuera."""
     elementos, relaciones = _cargar(s, analisis.id)
-    nodos = [{"data": {"id": SISTEMA_ID, "label": analisis.repositorio.nombre, "tipo": "limite"}}]
+    # El limite es decoracion C4 (no proviene del codigo): no se selecciona
+    # ni se arrastra, para que ningun hover/tap lo trate como nodo real.
+    nodos = [{"data": {"id": SISTEMA_ID, "label": analisis.repositorio.nombre, "tipo": "limite"},
+              "selectable": False, "grabbable": False}]
     visibles = set()
     for e in elementos:
         if e.nivel_c4 <= 2 and e.padre_id is None:
@@ -88,7 +91,8 @@ def vista_componentes(s: Session, analisis: modelos.Analisis, contenedor_id: int
     if contenedor is None:
         raise KeyError(contenedor_id)
     limite = f"c{contenedor.id}"
-    nodos = [{"data": {"id": limite, "label": contenedor.nombre, "tipo": "limite"}}]
+    nodos = [{"data": {"id": limite, "label": contenedor.nombre, "tipo": "limite"},
+              "selectable": False, "grabbable": False}]
     hijos = [e for e in elementos if e.padre_id == contenedor.id]
     for comp in hijos:
         nodo = _nodo(comp, limite)

@@ -166,9 +166,15 @@ function dibujar(elementos) {
     layout: { name: "preset" },
 }));
 
-  cy.on("tap", "node", (ev) => detalleElemento(ev.target.data()));
+  // El limite C4 es decoracion visual, no un elemento del codigo: nada de
+  // tap/hover/select/dbltap sobre el (ademas la vista lo envia con
+  // selectable:false para que Cytoscape tampoco lo seleccione internamente).
+  const esLimite = (n) => n.data("tipo") === "limite";
+
+  cy.on("tap", "node", (ev) => { if (!esLimite(ev.target)) detalleElemento(ev.target.data()); });
   // al pasar sobre un nodo se resaltan sus relaciones y se atenúa el resto
   cy.on("mouseover", "node", (ev) => {
+    if (esLimite(ev.target)) return;
     // Hay que incluir los ancestros de TODOS los vecinos, no solo del nodo
     // bajo el mouse: la opacidad del limite padre se propaga a sus hijos en
     // Cytoscape, asi que si el limite se atenua, el vecino se ve apagado
