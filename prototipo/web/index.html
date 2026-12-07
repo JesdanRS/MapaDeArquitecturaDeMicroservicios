@@ -55,7 +55,8 @@
           <button id="btn-dsl" disabled title="RF-22">Structurizr DSL</button>
           <button id="btn-json" disabled title="RF-22">JSON</button>
           <button id="btn-png" disabled title="RF-23">PNG</button>
-          <button id="btn-eval" disabled title="RF-27 (ejemplo)">Evaluar (ejemplo)</button>
+          <button id="btn-eval" disabled title="RF-27 — referencia manual, ejemplo del cálculo">Evaluar (manual)</button>
+          <button id="btn-eval-msd" disabled title="RF-27 — referencia externa microSecEnD (Schneider et al., 2023)">Evaluar (microSecEnD)</button>
         </div>
       </div>
       <div class="filtros" id="filtros"></div>
@@ -71,8 +72,8 @@
   </main>
 
   <dialog id="dialogo-eval">
-    <h2>Evaluación — ejemplo</h2>
-    <p class="nota">Referencia elaborada a mano para piggymetrics. Es una demostración del cálculo (RF-27), no el resultado final de la investigación.</p>
+    <h2 id="eval-titulo">Evaluación</h2>
+    <p class="nota" id="eval-nota"></p>
     <table id="tabla-eval"></table>
     <form method="dialog"><button>Cerrar</button> <a id="csv-eval" href="#" target="_blank">Descargar CSV</a></form>
   </dialog>

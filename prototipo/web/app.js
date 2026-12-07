@@ -101,7 +101,7 @@ async function seguir(id) {
 
 function abrirAnalisis(id) {
   estado.analisisId = id;
-  ["#btn-dsl", "#btn-json", "#btn-png", "#btn-eval"].forEach((s) => ($(s).disabled = false));
+  ["#btn-dsl", "#btn-json", "#btn-png", "#btn-eval", "#btn-eval-msd"].forEach((s) => ($(s).disabled = false));
   mostrarVista("contenedores");
 }
 
@@ -327,16 +327,27 @@ $("#btn-png").onclick = () => {
   a.download = `vista-${estado.vista}-${estado.analisisId}.png`;
   a.click();
 };
-$("#btn-eval").onclick = async () => {
+const REFERENCIAS = {
+  piggymetrics: { titulo: "Evaluación — referencia manual (ejemplo)",
+    nota: "Referencia elaborada a mano para piggymetrics. Es una demostración del cálculo (RF-27), no el resultado final de la investigación." },
+  piggymetrics_microsecend: { titulo: "Evaluación — referencia microSecEnD",
+    nota: "Referencia externa: microSecEnD (Schneider et al., MSR 2023). 17 componentes y 36 conexiones tomados verbatim del conjunto de datos público; la dirección es dataflow y aquí se compara como pares sin dirección." },
+};
+async function evaluarContra(nombre) {
   try {
-    const referencia = await api("/referencias/piggymetrics");
+    const referencia = await api(`/referencias/${nombre}`);
     const metricas = await api(`/analisis/${estado.analisisId}/evaluacion`, { method: "POST", body: JSON.stringify(referencia) });
+    const info = REFERENCIAS[nombre] || { titulo: "Evaluación", nota: "" };
+    $("#eval-titulo").textContent = info.titulo;
+    $("#eval-nota").textContent = info.nota;
     $("#tabla-eval").innerHTML = "<tr><th>Característica</th><th>VP</th><th>FP</th><th>FN</th><th>P</th><th>R</th><th>F1</th></tr>" +
       metricas.map((m) => `<tr><td>${esc(m.caracteristica)}</td><td>${m.vp}</td><td>${m.fp}</td><td>${m.fn}</td>
         <td>${m.precision.toFixed(2)}</td><td>${m.exhaustividad.toFixed(2)}</td><td><b>${m.f1.toFixed(2)}</b></td></tr>`).join("");
     $("#csv-eval").href = `/analisis/${estado.analisisId}/evaluacion.csv`;
     $("#dialogo-eval").showModal();
   } catch (e) { alert(`No se pudo evaluar: ${e.message}`); }
-};
+}
+$("#btn-eval").onclick = () => evaluarContra("piggymetrics");
+$("#btn-eval-msd").onclick = () => evaluarContra("piggymetrics_microsecend");
 
 cargarRepos();
