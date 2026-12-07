@@ -6,11 +6,14 @@ consolidado:
 2. Fusiona los contenedores que aparecen en varias fuentes (compose + Spring).
 3. Traduce carpetas de módulo a servicios (alias) y resuelve `${...}`.
 4. Resuelve el destino de cada relación contra los servicios conocidos.
-5. Asigna confianza:
-   - alta : el destino está confirmado por 2+ fuentes, o la misma relación la
-            detectaron 2+ extractores (p. ej. código Feign + configuración).
-   - media: el destino se resolvió, pero con una sola fuente.
+5. Asigna confianza, mirando SOLO la arista (no el destino):
+   - alta : la misma relación (mismos origen, destino y tipo) la confirmaron
+            2+ extractores (p. ej. código Feign + propiedad de configuración).
+   - media: el destino se resolvió, pero solo lo vio un extractor.
    - baja : el destino no se resolvió -> elemento "destino desconocido".
+   Antes se tomaba también `len(destino.fuentes) >= 2`, pero eso contaba la
+   fusión del NODO: una relación caía en "alta" aunque el extractor único la
+   hubiera inventado, si el destino casualmente aparecía en varias fuentes.
 No depende de ningún extractor concreto (RNF-17).
 """
 from __future__ import annotations
@@ -135,12 +138,11 @@ def inferir(resultado: ResultadoExtraccion) -> Grafo:
                 arista.evidencia.append(ev)
             arista.fuentes.add(ev.extractor)
 
-    # confianza final
+    # confianza final: por ARISTA, no por nodo (ver docstring)
     for a in grafo.aristas:
-        destino = grafo.nodos[a.destino]
-        if destino.tipo == "desconocido":
+        if grafo.nodos[a.destino].tipo == "desconocido":
             a.confianza = "baja"
-        elif len(a.fuentes) >= 2 or len(destino.fuentes) >= 2:
+        elif len(a.fuentes) >= 2:
             a.confianza = "alta"
         else:
             a.confianza = "media"

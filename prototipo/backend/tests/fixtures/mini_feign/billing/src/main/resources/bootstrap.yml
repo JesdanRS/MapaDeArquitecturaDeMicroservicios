@@ -5,3 +5,5 @@ server:
   port: 7000
   servlet:
     context-path: /billing
+customer-service:
+  url: http://customer-service:8080     # el mismo destino que CustomerClient.java (Feign); dos fuentes -> confianza alta

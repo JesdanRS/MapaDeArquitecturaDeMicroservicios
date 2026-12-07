@@ -159,7 +159,7 @@ Prioridad MoSCoW: M = imprescindible, S = debería, C = podría, W = fuera de al
 
 ### Tipos de relación del grafo
 
-Del documento: `invoca_HTTP`, `publica_en`, `consume_de`, `enruta_a`, `se_registra_en`. Sugeridos para completar: `invoca_gRPC` (RF-15) y `usa_bd` (servicio → base de datos). Cada relación tiene un `tipo`, un `protocolo` y una `confianza`. Si no se resuelve el destino, la relación queda como “destino desconocido”.
+Del documento: `invoca_HTTP`, `publica_en`, `consume_de`, `enruta_a`, `se_registra_en`. Sugeridos para completar: `invoca_gRPC` (RF-15), `usa_bd` (servicio → base de datos) y `usa_cola` (servicio → broker de mensajería; se emite cuando la configuración declara el broker pero no se puede distinguir aún entre publicador y consumidor, lo cual es trabajo del Sprint 2 — RF-11). Cada relación tiene un `tipo`, un `protocolo` y una `confianza`. Si no se resuelve el destino, la relación queda como “destino desconocido”.
 
 ### Requerimientos no funcionales clave (24 en total, ISO/IEC 25010)
 

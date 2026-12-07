@@ -53,9 +53,20 @@ def _actualizar(analisis_id: int, mensaje: str | None = None, **campos) -> None:
 # --- obtención de la copia (almacén temporal) ----------------------------------
 
 def _git(*args: str, cwd: Path | None = None) -> str:
-    """Ejecuta git SIN shell, con lista de argumentos y sin prompts (RNF-10)."""
+    """Ejecuta git SIN shell, con lista de argumentos y sin prompts (RNF-10).
+
+    Lista blanca de protocolos: solo HTTPS está permitido. Se desactivan las
+    redirecciones HTTP para que una URL HTTPS con redirección no acabe
+    saltándose el bloqueo de IP privadas de `validar_url_git`.
+    """
     entorno = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": "echo"}
-    r = subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.file.allow=never", *args],
+    r = subprocess.run(["git",
+                        "-c", "core.hooksPath=/dev/null",
+                        "-c", "protocol.allow=never",
+                        "-c", "protocol.https.allow=always",
+                        "-c", "protocol.file.allow=never",
+                        "-c", "http.followRedirects=false",
+                        *args],
                        cwd=cwd, capture_output=True, text=True, timeout=config.GIT_TIMEOUT_S,
                        env=entorno, shell=False, check=False)
     if r.returncode != 0:

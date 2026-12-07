@@ -60,11 +60,16 @@ def evaluar(s: Session, analisis_id: int, referencia: dict, guardar: bool = True
     comp_det = {e.clave for e in elementos if e.tipo in ("contenedor", "base_datos", "cola")}
     comp_ref = {normalizar(c) for c in referencia.get("componentes", [])}
 
-    # Conexiones: pares (origen, destino) sin importar el tipo; se excluyen las
-    # dependencias de arranque (depends_on), que no son comunicación.
-    con_det = {(por_id[r.origen_id].clave, por_id[r.destino_id].clave) for r in relaciones
+    # Conexiones: pares de servicios SIN DIRECCION. Las referencias publicadas
+    # (p. ej. microSecEnD) usan direccion de DATAFLOW (fuente del dato) y esta
+    # herramienta emite direccion de LLAMADA (quien inicia); la direccion es
+    # una convencion, lo relevante es que exista una dependencia entre dos
+    # servicios. Se excluye `depende_de`, que es dependencia de arranque.
+    def par(o, d):
+        return frozenset((normalizar(o), normalizar(d)))
+    con_det = {par(por_id[r.origen_id].clave, por_id[r.destino_id].clave) for r in relaciones
                if r.tipo != "depende_de"}
-    con_ref = {(normalizar(o), normalizar(d)) for o, d in referencia.get("conexiones", [])}
+    con_ref = {par(o, d) for o, d in referencia.get("conexiones", [])}
 
     ep_det = {e.nombre for e in elementos if e.tipo == "endpoint"}
     ep_ref = set(referencia.get("puntos_entrada", []))

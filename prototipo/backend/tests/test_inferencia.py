@@ -2,7 +2,8 @@
 import pytest
 
 from app.evaluacion import Metrica, comparar
-from app.inferencia import normalizar
+from app.extractores.base import Elemento, Evidencia, Relacion, ResultadoExtraccion
+from app.inferencia import inferir, normalizar
 from app.orquestador import analizar_carpeta
 
 
@@ -15,11 +16,31 @@ def test_normalizar(entrada, esperado):
 
 
 def test_fusiona_compose_y_spring_y_asigna_confianza_alta(fixtures):
+    """La MISMA arista detectada por dos extractores (Feign en el código y la
+    URL en bootstrap.yml) sube a confianza 'alta'."""
     g = analizar_carpeta(fixtures / "mini_feign")
     billing = g.nodos["billing"]
     assert billing.fuentes == {"compose", "spring_config"}
     [arista] = [a for a in g.aristas if a.tipo == "invoca_HTTP"]
     assert (arista.origen, arista.destino, arista.confianza) == ("billing", "customer", "alta")
+    assert arista.fuentes == {"java", "spring_config"}
+
+
+def test_confianza_media_aunque_el_nodo_destino_tenga_varias_fuentes():
+    """Una arista detectada por UN solo extractor es 'media', aun cuando el
+    nodo destino aparezca en varias fuentes (fusión de nodo no infla la arista)."""
+    r = ResultadoExtraccion()
+    ev = Evidencia("docker-compose.yml", 1, 1, "compose")
+    r.elementos.append(Elemento("contenedor", "a", padre=None, evidencia=[ev]))
+    r.elementos.append(Elemento("contenedor", "b", padre=None, evidencia=[ev]))
+    r.elementos.append(Elemento("contenedor", "b", padre=None,
+                                evidencia=[Evidencia("b/bootstrap.yml", 1, 1, "spring_config")]))
+    r.relaciones.append(Relacion(origen="a", destino_nombre="b", tipo="invoca_HTTP",
+                                 protocolo="HTTP", evidencia=[Evidencia("a/Cliente.java", 5, 5, "java")]))
+    g = inferir(r)
+    assert g.nodos["b"].fuentes == {"compose", "spring_config"}
+    [arista] = g.aristas
+    assert arista.fuentes == {"java"} and arista.confianza == "media"
 
 
 def test_endpoints_con_context_path_y_jerarquia(fixtures):

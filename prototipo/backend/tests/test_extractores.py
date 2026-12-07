@@ -42,6 +42,50 @@ def test_resolver_y_host():
     assert host_de("jdbc:postgresql://orders-db:5432/x") == ("postgresql", "orders-db")
 
 
+def test_spring_detecta_rabbit_mail_y_turbine(tmp_path):
+    """RabbitMQ (usa_cola), SMTP (externo) y Hystrix Turbine stream."""
+    carpeta = tmp_path / "monitoring/src/main/resources"
+    carpeta.mkdir(parents=True)
+    (carpeta / "bootstrap.yml").write_text(
+        "spring:\n"
+        "  application:\n"
+        "    name: monitoring\n"
+        "  rabbitmq:\n"
+        "    host: rabbitmq\n"
+        "  mail:\n"
+        "    host: smtp.gmail.com\n"
+        "turbine:\n"
+        "  stream:\n"
+        "    host: turbine-stream-service\n",
+        encoding="utf-8",
+    )
+    r = ExtractorSpringConfig().extraer(tmp_path)
+    por_destino = {x.destino_nombre: x for x in r.relaciones}
+    assert por_destino["rabbitmq"].tipo == "usa_cola"
+    assert por_destino["rabbitmq"].protocolo == "AMQP"
+    assert por_destino["smtp.gmail.com"].tipo == "invoca_HTTP"
+    assert por_destino["smtp.gmail.com"].externo is True
+    assert por_destino["smtp.gmail.com"].protocolo == "SMTP"
+    assert por_destino["turbine-stream-service"].tipo == "invoca_HTTP"
+
+
+def test_spring_rabbit_addresses_extrae_el_primer_host(tmp_path):
+    """`spring.rabbitmq.addresses` puede traer usuario/clave y varios host:puerto."""
+    carpeta = tmp_path / "svc/src/main/resources"
+    carpeta.mkdir(parents=True)
+    (carpeta / "bootstrap.yml").write_text(
+        "spring:\n"
+        "  application:\n"
+        "    name: svc\n"
+        "  rabbitmq:\n"
+        "    addresses: usr:pw@rabbit-a:5672,rabbit-b:5672\n",
+        encoding="utf-8",
+    )
+    r = ExtractorSpringConfig().extraer(tmp_path)
+    cola = [x for x in r.relaciones if x.tipo == "usa_cola"]
+    assert len(cola) == 1 and cola[0].destino_nombre == "rabbit-a"
+
+
 # --- Java con tree-sitter (RF-09, RF-10) ----------------------------------------------
 
 def test_java_endpoints_unen_ruta_de_clase_y_metodo(fixtures):

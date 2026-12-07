@@ -41,15 +41,41 @@ cd prototipo/backend
 .venv\Scripts\python -m pytest --cov=app
 ```
 
-## Demo en 1 minuto
+## Demo en 5 minutos (sin internet)
+
+Pensada para la defensa: usa `piggymetrics` como **carpeta local** (el único
+modo que, al no borrar la copia, deja ver también el fragmento de código en el
+panel de trazabilidad).
+
+```powershell
+# 1. Una sola vez: dejar piggymetrics bajo prototipo/datos/ (fuera del repo)
+git clone https://github.com/sqshq/piggymetrics.git prototipo/datos/piggymetrics
+
+# 2. Levantar el prototipo
+cd prototipo/backend
+.venv\Scripts\python -m uvicorn app.main:app --port 8000
+
+# 3. Demo encadenada: registra, analiza y evalua sin tocar la UI
+powershell -ExecutionPolicy Bypass -File ..\..\scripts\demo.ps1
+```
+
+En Linux/macOS: `bash scripts/demo.sh`. Ambos guiones registran el repo local,
+lanzan el análisis, imprimen cuántos elementos y relaciones salieron y disparan
+la evaluación contra las dos referencias (`piggymetrics.json` manual y
+`piggymetrics_microsecend.json` del conjunto microSecEnD).
+
+En la UI:
 
 1. Registrar repositorio: nombre `piggymetrics`, origen *Carpeta local*, ruta `piggymetrics`.
-2. **Analizar**: se ven las etapas en vivo (*Obteniendo copia → Analizando manifiestos →
+2. **Analizar**: etapas en vivo (*Obteniendo copia → Analizando manifiestos →
    Analizando código → Infiriendo dependencias → Guardando grafo*).
-3. Vista **2 · Contenedores**: 14 contenedores + 1 sistema externo y sus relaciones por tipo y confianza.
-4. Clic en una arista → archivo, líneas y fragmento de código que la sustentan.
-5. Doble clic en `account-service` → vista **3 · Componentes** (controladores, clientes Feign, endpoints).
-6. **Structurizr DSL** / **JSON** / **PNG** y **Evaluar (ejemplo)**: P, R y F1 contra una referencia hecha a mano.
+3. Vista **2 · Contenedores**: contenedores + sistemas externos y relaciones con su tipo y confianza.
+4. Clic en una arista → archivo, líneas y fragmento de código.
+5. Doble clic en `account-service` → vista **3 · Componentes**.
+6. **Structurizr DSL** / **JSON** / **PNG** y **Evaluar (ejemplo)**: P, R y F1 contra la referencia hecha a mano.
+
+Para la evaluación contra la referencia de **microSecEnD**, usar
+`POST /analisis/{id}/evaluacion` con el JSON de `/referencias/piggymetrics_microsecend`.
 
 ## Estructura
 
@@ -116,17 +142,63 @@ Leyenda: ✅ hecho en el prototipo · 🟡 parcial · ⏳ pendiente (Sprint de T
 - La relación `depende_de` (de `depends_on`) es de arranque, no de comunicación: se oculta por
   defecto en la vista y no cuenta en la evaluación.
 
+## Referencias de evaluación
+
+Hay dos archivos en `datos/referencia/`, uno citable y otro de respaldo:
+
+- **`piggymetrics_microsecend.json`** (recomendado para discutir F1). Son los
+  17 componentes y 36 conexiones del conjunto **microSecEnD** (Schneider et
+  al., MSR 2023; DOI 10.5281/zenodo.7574138; archivo
+  `dataset/sqshq_piggymetrics/sqshq_piggymetrics.json` del repo
+  `tuhh-softsec/microSecEnD`). Al venir de un dataset publicado, el F1 contra
+  esta referencia **no está sesgado** por la autoría del detector.
+- **`piggymetrics.json`** (manual). Es la referencia inicial, escrita a mano a
+  partir del repositorio. Se mantiene como respaldo pedagógico, pero no debe
+  usarse para medir el desempeño frente a terceros: la escribió la misma
+  persona que escribió el detector, así que el F1 contra ella **está sesgado
+  hacia arriba**. Sirve, sí, para explicar el cálculo y para incluir los
+  puntos de entrada, que microSecEnD guarda con otra granularidad.
+
+La métrica de **conexiones** compara pares **no dirigidos**: microSecEnD usa
+dirección de dataflow (fuente del dato) y esta herramienta emite dirección de
+llamada (quien inicia la petición), así que la dirección es una convención. Lo
+relevante es que exista una dependencia entre dos servicios.
+
+## Falsos positivos conocidos: la configuración compartida de piggymetrics
+
+En `piggymetrics/config/src/main/resources/shared/application.yml` hay una
+propiedad `security.oauth2.resource.user-info-uri` que apunta a `auth-service`.
+Esa propiedad **se aplica a todos** los servicios que leen del Config Server,
+incluidos los que no participan en OAuth2 (registry, monitoring,
+turbine-stream-service). El extractor de configuración Spring, por diseño, no
+puede saberlo sin mirar el `pom.xml` de cada módulo, así que emite relaciones
+`invoca_HTTP` desde esos tres servicios hacia `auth`. **Son falsos positivos y
+están documentados**: no se filtran en la vista, porque filtrarlos solo para
+subir el F1 ante un panelista sería trampa.
+
+Cómo se resolverán en el Sprint 2 (RF-08, Maven/Gradle): el extractor de
+Maven leerá las `<dependency>` de cada `pom.xml` y las propiedades del Config
+Server compartidas solo se aplicarán al servicio cuando tenga la dependencia
+que las usa (p. ej. `spring-security-oauth2-resource-server`).
+
+## Limitaciones de seguridad conocidas (resueltas en el Sprint 1)
+
+- **DNS rebinding en la clonación remota.** La validación de IP en
+  `seguridad.validar_url_git` se hace **antes** de clonar; un dominio que
+  resuelva a una IP pública en la validación y a una IP privada al momento
+  del `git clone` podría saltarse la lista negra. Se mitiga con las políticas
+  de git (`protocol.allow=never` excepto HTTPS, `http.followRedirects=false`;
+  ver `orquestador._git`) y publicando la API solo en `127.0.0.1` dentro de
+  Docker. La solución completa (resolver el DNS una sola vez y clonar contra
+  esa IP) va en el Sprint 1.
+- **Sin autenticación.** Mientras RF-25 no esté, la API es accesible para
+  cualquiera en la máquina local. Por eso en `docker-compose.yml` el puerto
+  está en `127.0.0.1:8000:8000`, no expuesto al exterior.
+
 ## Resultado de ejemplo sobre piggymetrics (commit 6bb2cf9)
 
-Análisis en < 1 s; 34 elementos y 41 relaciones, todos con evidencia.
-Contra la referencia **de ejemplo hecha a mano** (`datos/referencia/piggymetrics.json`):
-
-| Característica | P | R | F1 |
-| --- | --- | --- | --- |
-| Componentes | 1,00 | 1,00 | 1,00 |
-| Conexiones | 0,91 | 0,83 | 0,87 |
-| Puntos de entrada | 1,00 | 1,00 | 1,00 |
-| Global | 0,95 | 0,90 | 0,92 |
-
-Las conexiones que faltan son las de RabbitMQ (mensajería, Sprint 2) y el servidor SMTP.
-**Este es un ejemplo del cálculo, no el resultado de la investigación.**
+Análisis en menos de 1 s. Los números concretos de P, R y F1 contra las dos
+referencias se recalculan al terminar cada cambio del prototipo; ver
+`scripts/demo.ps1` (o `demo.sh`) para reproducirlos. **Es un ejemplo del
+cálculo; la medición formal sobre las 17 apps de microSecEnD y sobre eShop es
+trabajo de la fase de validación de Taller II.**

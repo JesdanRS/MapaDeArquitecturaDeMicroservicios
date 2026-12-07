@@ -4,16 +4,24 @@
 2. Une la configuración propia del módulo con la del Config Server
    (`shared/<servicio>.yml` y `shared/application.yml`).
 3. Deriva relaciones a partir de propiedades conocidas:
-   - eureka...defaultZone            -> se_registra_en
-   - spring.cloud.config.uri         -> invoca_HTTP (Config Server)
-   - zuul.routes.* / gateway.routes  -> enruta_a
-   - spring.data.mongodb.host, datasource.url, redis.host -> usa_bd
-   - cualquier otra URL http(s)://host  -> invoca_HTTP
+   - eureka...defaultZone                     -> se_registra_en
+   - spring.cloud.config.uri                  -> invoca_HTTP (Config Server)
+   - zuul.routes.* / gateway.routes           -> enruta_a
+   - spring.data.mongodb.host,
+     datasource.url, redis.host               -> usa_bd
+   - spring.rabbitmq.host, .addresses,
+     spring.kafka.bootstrap-servers,
+     spring.activemq.broker-url               -> usa_cola  (SOLO conexion al broker;
+                                                 publica_en/consume_de es Sprint 2)
+   - spring.mail.host                         -> invoca_HTTP a un sistema_externo (SMTP)
+   - turbine.stream.host                      -> invoca_HTTP (Hystrix stream)
+   - cualquier otra URL http(s)://host        -> invoca_HTTP
 Los marcadores `${VAR:defecto}` se resuelven con el valor por defecto o con
 otra propiedad del mismo servicio.
 
-Pendiente para Sprint 2: mensajería (spring.rabbitmq / spring.kafka) y
-Spring Cloud Gateway con predicados complejos.
+Pendiente para Sprint 2: diferenciar publica_en / consume_de a partir del
+codigo del listener (Kafka/RabbitMQ) y Spring Cloud Gateway con predicados
+complejos.
 """
 from __future__ import annotations
 
@@ -31,6 +39,19 @@ RE_URL = re.compile(r"^(?:[a-z][a-z0-9+.-]*:)?([a-z][a-z0-9+.-]*)://([^/:;?,\s]+
 RE_MARCADOR = re.compile(r"\$\{([^}:]+)(?::([^}]*))?\}")
 CLAVES_BD = ("spring.data.mongodb.host", "spring.data.mongodb.uri", "spring.datasource.url",
              "spring.redis.host", "spring.data.redis.host")
+# Propiedades que nombran el broker de mensajeria: valor bruto (host, host:puerto o
+# user:pass@host:puerto[,host2:puerto2]). Protocolo por defecto segun la familia.
+CLAVES_COLA = {
+    "spring.rabbitmq.host": "AMQP",
+    "spring.rabbitmq.addresses": "AMQP",
+    "spring.kafka.bootstrap-servers": "Kafka",
+    "spring.activemq.broker-url": "TCP",
+    "spring.artemis.host": "TCP",
+}
+# Correo saliente: se trata como sistema externo (SMTP).
+CLAVE_CORREO = "spring.mail.host"
+# Hystrix / Turbine: consumidor de un stream de otro servicio.
+CLAVE_TURBINE = "turbine.stream.host"
 
 
 @dataclass
@@ -46,6 +67,20 @@ def host_de(valor: str) -> tuple[str | None, str | None]:
     if not m:
         return None, None
     return m.group(1).lower(), m.group(2)
+
+
+def host_bruto(valor: str) -> str:
+    """Primer host de un valor sin esquema: 'rabbitmq', 'rabbitmq:5672' o
+    'user:pass@rabbitmq:5672,rabbitmq2:5672'. Si el valor trae esquema se
+    delega en `host_de`."""
+    v = valor.strip()
+    _, host = host_de(v)
+    if host:
+        return host
+    primero = v.split(",")[0].split(";")[0].strip()
+    if "@" in primero:
+        primero = primero.split("@", 1)[1]
+    return primero.split(":")[0] or v
 
 
 def resolver(valor: str, props: dict[str, Prop], profundidad: int = 0) -> str:
@@ -166,6 +201,16 @@ class ExtractorSpringConfig:
                 agregar(host, "invoca_HTTP", "HTTP", p, "Config Server")
             elif clave in CLAVES_BD:
                 agregar(host or valor, "usa_bd", (esquema or "TCP").upper(), p, clave)
+            elif clave in CLAVES_COLA:
+                agregar(host_bruto(valor), "usa_cola", CLAVES_COLA[clave], p, clave)
+            elif clave == CLAVE_CORREO:
+                # SMTP es un servicio externo (gmail, mailgun, etc.). Si fuera un
+                # host local (p. ej. "localhost") lo deja igual; MID lo marcara
+                # como desconocido o sistema_externo segun el nombre.
+                destino = host_bruto(valor)
+                agregar(destino, "invoca_HTTP", "SMTP", p, clave, externo=True)
+            elif clave == CLAVE_TURBINE:
+                agregar(host_bruto(valor), "invoca_HTTP", "HTTP", p, clave)
             elif esquema in ("http", "https") and host:
                 externo = "." in host and not host.replace(".", "").isdigit()
                 agregar(host, "invoca_HTTP", esquema.upper(), p, clave, externo=externo)

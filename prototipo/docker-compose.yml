@@ -24,7 +24,7 @@ services:
       - ./datos:/datos:ro        # repositorios de prueba (solo lectura)
       - ./web:/srv/web:ro        # interfaz estática
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"   # solo accesible desde la maquina local hasta que exista autenticacion (RF-25, Sprint 1)
     depends_on:
       db:
         condition: service_healthy

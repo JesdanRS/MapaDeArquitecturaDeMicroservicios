@@ -26,7 +26,7 @@ TIPOS_ELEMENTO = {
 # Tipos de relación del documento + sugeridos en CLAUDE.md
 TIPOS_RELACION = {
     "invoca_HTTP", "invoca_gRPC", "publica_en", "consume_de",
-    "enruta_a", "se_registra_en", "usa_bd", "depende_de",
+    "enruta_a", "se_registra_en", "usa_bd", "usa_cola", "depende_de",
 }
 
 

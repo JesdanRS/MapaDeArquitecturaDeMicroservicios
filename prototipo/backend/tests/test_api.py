@@ -26,11 +26,15 @@ def test_flujo_completo(cliente):
     aristas = [e["data"] for e in vista["elementos"] if "source" in e["data"]]
     assert any(a["tipo"] == "invoca_HTTP" and a["confianza"] == "alta" for a in aristas)
 
-    # trazabilidad: la evidencia de la relación apunta al cliente Feign
+    # trazabilidad: la relación tiene evidencias de los DOS extractores
+    # (CustomerClient.java por Feign, bootstrap.yml por la URL) -> confianza alta
     rel = next(a for a in aristas if a["tipo"] == "invoca_HTTP")
     ev = cliente.get(f"/relaciones/{rel['relacion_id']}/evidencia").json()
-    assert ev["evidencias"][0]["archivo"].endswith("CustomerClient.java")
-    frag = cliente.get(f"/evidencias/{ev['evidencias'][0]['id']}/fragmento").json()
+    archivos = {e["archivo"] for e in ev["evidencias"]}
+    assert any(a.endswith("CustomerClient.java") for a in archivos)
+    assert any(a.endswith("bootstrap.yml") for a in archivos)
+    java_ev = next(e for e in ev["evidencias"] if e["archivo"].endswith("CustomerClient.java"))
+    frag = cliente.get(f"/evidencias/{java_ev['id']}/fragmento").json()
     assert any("@FeignClient" in l["texto"] for l in frag["lineas"])
 
     # nivel 3: componentes del contenedor billing
