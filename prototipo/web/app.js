@@ -169,7 +169,12 @@ function dibujar(elementos) {
   cy.on("tap", "node", (ev) => detalleElemento(ev.target.data()));
   // al pasar sobre un nodo se resaltan sus relaciones y se atenúa el resto
   cy.on("mouseover", "node", (ev) => {
-    const vecindad = ev.target.closedNeighborhood().union(ev.target.ancestors());
+    // Hay que incluir los ancestros de TODOS los vecinos, no solo del nodo
+    // bajo el mouse: la opacidad del limite padre se propaga a sus hijos en
+    // Cytoscape, asi que si el limite se atenua, el vecino se ve apagado
+    // aunque no este el mismo atenuado.
+    const vecinos = ev.target.closedNeighborhood();
+    const vecindad = vecinos.union(vecinos.ancestors());
     cy.elements().not(vecindad).addClass("atenuado");
     ev.target.connectedEdges().addClass("resaltada");
   });
