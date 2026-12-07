@@ -14,6 +14,7 @@ import logging
 import os
 import re
 import shutil
+import stat
 import subprocess
 import tempfile
 import time
@@ -188,4 +189,19 @@ def ejecutar_analisis(analisis_id: int) -> None:
                     motivo_error=str(e)[:1000], finalizado_en=datetime.now(timezone.utc),
                     duracion_s=round(time.perf_counter() - inicio, 2))
     finally:
-        shutil.rmtree(temporal, ignore_errors=True)   # nunca queda código en disco
+        borrar_copia(temporal)   # nunca queda código en disco
+
+
+def borrar_copia(ruta: Path) -> None:
+    """Borra la copia temporal. En Windows git deja archivos de solo lectura en
+    .git/objects, así que se les quita ese atributo y se reintenta."""
+    def quitar_solo_lectura(funcion, camino, _exc):
+        os.chmod(camino, stat.S_IWRITE)
+        funcion(camino)
+
+    try:
+        shutil.rmtree(ruta, onexc=quitar_solo_lectura)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        log.exception("No se pudo borrar la copia temporal %s", ruta)
